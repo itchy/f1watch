@@ -9,7 +9,11 @@ import requests
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from f1watch.scrapers.schedule import get_f1_event_details, get_f1_schedule  # noqa: E402
+from f1watch.scrapers.schedule import (  # noqa: E402
+    event_name,
+    get_f1_event_details,
+    get_f1_schedule,
+)
 
 
 def _response(html: str) -> Mock:
@@ -20,6 +24,10 @@ def _response(html: str) -> Mock:
 
 
 class TestScheduleScraper(unittest.TestCase):
+    def test_spanish_races_have_distinct_names(self):
+        self.assertEqual(event_name("Spain"), "Madrid")
+        self.assertEqual(event_name("Barcelona Catalunya"), "Barcelona Catalunya")
+
     def test_get_f1_event_details_ignores_non_session_lists_before_schedule(self):
         html = """
         <html><body>

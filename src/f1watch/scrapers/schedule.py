@@ -28,7 +28,7 @@ EVENT_NAME_MAP = {
     "Bahrain": "Bahrain",
     "Saudi Arabia": "Jeddah",
     "Emilia Romagna": "Imola",
-    "Spain": "Barcelona",
+    "Spain": "Madrid",
     "Canada": "Montreal",
     "Austrian": "Red Bull",
     "British": "Silverstone",
