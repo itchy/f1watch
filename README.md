@@ -38,9 +38,9 @@ Generated files:
 From repo root:
 
 ```bash
-PYTHONPATH=src python -m f1watch.scrapers.drivers --year 2026
-PYTHONPATH=src python -m f1watch.scrapers.teams --year 2026
-PYTHONPATH=src python -m f1watch.scrapers.schedule --year 2026
+PYTHONPATH=src python -m f1watch.scrapers.drivers --year 2027
+PYTHONPATH=src python -m f1watch.scrapers.teams --year 2027
+PYTHONPATH=src python -m f1watch.scrapers.schedule --year 2027
 ```
 
 ## Scrape + upload to S3
@@ -61,19 +61,19 @@ Automated hourly scrape/publish Lambda setup:
 
 ```bash
 cd /Users/scott/code/f1
-./scripts/deploy_scrape_lambda.sh --profile f1-sso --year 2026 --bucket f1-data-00000000
+./scripts/deploy_scrape_lambda.sh --profile f1-sso --year 2027 --bucket f1-data-00000000
 ```
 
 Example:
 
 ```bash
-DATA_BUCKET=f1-data-00000000 F1_YEAR=2026 /Users/scott/code/f1/scripts/scrape_and_upload.sh
+DATA_BUCKET=f1-data-00000000 F1_YEAR=2027 /Users/scott/code/f1/scripts/scrape_and_upload.sh
 ```
 
 Dry run:
 
 ```bash
-/Users/scott/code/f1/scripts/scrape_and_upload.sh --bucket f1-data-00000000 --year 2026 --dry-run
+/Users/scott/code/f1/scripts/scrape_and_upload.sh --bucket f1-data-00000000 --year 2027 --dry-run
 ```
 
 ## Lambda/API behavior
@@ -106,7 +106,7 @@ OpenAPI spec:
 
 Environment variables:
 
-- `F1_YEAR` default `2026`
+- `F1_YEAR` default `2027`
 - `DATA_SOURCE` values: `s3`, `local`, `auto` (default)
 - `DATA_BUCKET` required if `DATA_SOURCE=s3`
 - `LOCAL_TZ` default `America/Denver`
@@ -136,4 +136,4 @@ Start with `/Users/scott/code/f1/infra/README.md` for import-first setup.
 ## Notes
 
 - Scraping is dependent on Formula1.com page markup and can break if selectors/classes change.
-- If no future session is available, the API returns `{"error":"No upcoming session found"}`.
+- If no future session is available, `schedule.event` is `Off Season`, `schedule.start` is `null`, and the other schedule fields are empty strings. Standings are still returned.

@@ -121,7 +121,7 @@ variable "scrape_lambda_environment" {
   type        = map(string)
   default = {
     DATA_BUCKET = "f1-data-00000000"
-    F1_YEAR     = "2026"
+    F1_YEAR     = "2027"
   }
 }
 

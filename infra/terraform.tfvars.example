@@ -20,5 +20,5 @@ scrape_schedule_expression   = "rate(1 hour)"
 
 scrape_lambda_environment = {
   DATA_BUCKET = "f1-data-00000000"
-  F1_YEAR     = "2026"
+  F1_YEAR     = "2027"
 }

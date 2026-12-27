@@ -183,18 +183,26 @@ def _build_next_payload(
             chosen_start = start
             break
 
-    if not chosen or not chosen_start:
-        return {"error": "No upcoming session found"}
-
-    local_start = chosen_start.astimezone(local_tz)
-    schedule = {
-        "event": chosen.get("event"),
-        "session": chosen.get("session"),
-        "start": chosen_start.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "dow": local_start.strftime("%a"),
-        "dom": str(local_start.day),
-        "delta": _delta(chosen_start, now),
-    }
+    if chosen and chosen_start:
+        local_start = chosen_start.astimezone(local_tz)
+        schedule = {
+            "event": chosen.get("event"),
+            "session": chosen.get("session"),
+            "start": chosen_start.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "dow": local_start.strftime("%a"),
+            "dom": str(local_start.day),
+            "delta": _delta(chosen_start, now),
+        }
+    else:
+        # Keep the payload shape so clients can still show standings.
+        schedule = {
+            "event": "Off Season",
+            "session": "",
+            "start": None,
+            "dow": "",
+            "dom": "",
+            "delta": "",
+        }
     constructors = [
         {"name": team["team_name"], "place": str(team["place"])}
         for team in sorted(teams, key=lambda item: int(item["place"]))
@@ -239,7 +247,7 @@ def _resolve_local_tz(event):
 
 
 def get_next_payload(event=None):
-    year = os.environ.get("F1_YEAR", "2026")
+    year = os.environ.get("F1_YEAR", "2027")
     data_source = os.environ.get("DATA_SOURCE", "auto").lower()
     bucket = os.environ.get("DATA_BUCKET")
     local_tz, tz_label = _resolve_local_tz(event)

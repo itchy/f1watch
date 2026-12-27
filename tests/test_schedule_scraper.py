@@ -67,6 +67,26 @@ class TestScheduleScraper(unittest.TestCase):
             [{"event": "Miami", "session": "FP1", "start": "2026-05-01T16:30:00-00:00"}],
         )
 
+    def test_get_f1_event_details_accepts_sept_and_sep(self):
+        for month in ("Sep", "Sept"):
+            with self.subTest(month=month):
+                html = f"""
+                <ul><li>
+                  <span>03{month}</span><span>03</span><span>{month}</span><span></span>
+                  <span>Practice 1</span><span>Practice 1</span><span></span>
+                  <span>10:30 - 11:30</span><span>10:30 - 11:30</span>
+                </li></ul>
+                """
+                session = Mock()
+                session.get.return_value = _response(html)
+
+                details = get_f1_event_details(2027, "/en/racing/2027/italy", session=session)
+
+                self.assertEqual(
+                    details,
+                    [{"event": "Monza", "session": "FP1", "start": "2027-09-03T10:30:00-00:00"}],
+                )
+
     def test_get_f1_schedule_fails_when_an_event_page_cannot_be_fetched(self):
         season_html = """
         <html><body>

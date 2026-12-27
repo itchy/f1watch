@@ -58,6 +58,11 @@ MONTH_TO_NUM = {
 }
 
 
+def _month_number(label: str) -> str | None:
+    # Formula1.com mixes abbreviations such as "Sep" and "Sept".
+    return MONTH_TO_NUM.get(label.strip()[:3].title())
+
+
 def _http_session() -> requests.Session:
     session = requests.Session()
     retry = Retry(
@@ -76,7 +81,7 @@ def _find_session_list(soup: BeautifulSoup):
     for ul in soup.find_all("ul"):
         for row in ul.find_all("li"):
             spans = row.find_all("span")
-            if len(spans) >= 8 and MONTH_TO_NUM.get(spans[2].text.strip()):
+            if len(spans) >= 8 and _month_number(spans[2].text):
                 return ul
     return None
 
@@ -108,7 +113,7 @@ def get_f1_event_details(year: int, url: str, session: requests.Session | None =
             if len(spans) < 8:
                 continue
             day = spans[1].text
-            month = MONTH_TO_NUM.get(spans[2].text)
+            month = _month_number(spans[2].text)
             if not month:
                 continue
             session_name = ""

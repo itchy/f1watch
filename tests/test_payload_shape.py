@@ -91,6 +91,45 @@ class TestDataShape(unittest.TestCase):
         self.assertIn("data_age_seconds", payload["general"])
         self.assertGreaterEqual(payload["general"]["data_age_seconds"], 0)
 
+    def test_payload_keeps_standings_when_no_upcoming_session(self):
+        past = [{"event": "Test", "session": "Q", "start": "2020-01-01T10:00:00-00:00"}]
+        unscheduled = [{"event": "Test", "session": "Day 1", "start": "2099-02-24TTBC:00-00:00"}]
+        for sessions in ([], past, unscheduled):
+            with self.subTest(sessions=sessions):
+                payload = _build_next_payload(
+                    sessions,
+                    [{"team_name": "McLaren", "place": "1"}],
+                    [
+                        {
+                            "first_name": "Lando",
+                            "last_name": "Norris",
+                            "car_number": "4",
+                            "place": "1",
+                        }
+                    ],
+                    local_tz=ZoneInfo("UTC"),
+                    tz_label="UTC",
+                    request_url="https://f1.itchy7.com/",
+                    data_last_updated=datetime.now(timezone.utc),
+                    team_filter="mclaren",
+                    driver_filter="ln4",
+                )
+
+                self.assertNotIn("error", payload)
+                self.assertEqual(
+                    payload["schedule"],
+                    {
+                        "event": "Off Season",
+                        "session": "",
+                        "start": None,
+                        "dow": "",
+                        "dom": "",
+                        "delta": "",
+                    },
+                )
+                self.assertEqual(payload["selected_driver"]["abbr"], "ln4")
+                self.assertEqual(payload["selected_constructor"]["name"], "McLaren")
+
     def test_payload_selection_fields_match_query_filters(self):
         sessions = [{"event": "Test", "session": "FP1", "start": "2099-01-01T10:00:00-00:00"}]
         teams = [

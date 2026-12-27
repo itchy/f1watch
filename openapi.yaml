@@ -40,9 +40,7 @@ paths:
           content:
             application/json:
               schema:
-                oneOf:
-                  - $ref: '#/components/schemas/NextSession'
-                  - $ref: '#/components/schemas/NoUpcomingSession'
+                $ref: '#/components/schemas/NextSession'
         '400':
           description: Invalid request (for example invalid tz)
           content:
@@ -113,6 +111,7 @@ components:
               example: 60
         schedule:
           type: object
+          description: With no upcoming session, event is "Off Season", start is null and other fields are empty strings.
           required:
             - event
             - session
@@ -130,6 +129,7 @@ components:
             start:
               type: string
               format: date-time
+              nullable: true
               example: '2026-03-07T01:30:00Z'
             dow:
               type: string
@@ -224,14 +224,6 @@ components:
         place:
           type: string
           example: '1'
-    NoUpcomingSession:
-      type: object
-      required:
-        - error
-      properties:
-        error:
-          type: string
-          example: No upcoming session found
     ErrorResponse:
       type: object
       required:

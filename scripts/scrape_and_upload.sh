@@ -11,7 +11,7 @@ Usage:
   scripts/scrape_and_upload.sh [options]
 
 Options:
-  --year <year>        Year for output files (default: $F1_YEAR or 2026)
+  --year <year>        Year for output files (default: $F1_YEAR or 2027)
   --bucket <bucket>    S3 bucket name (default: $DATA_BUCKET)
   --prefix <prefix>    Optional S3 key prefix (example: data)
   --profile <profile>  Optional AWS CLI profile
@@ -29,7 +29,7 @@ Expected uploaded files:
 USAGE
 }
 
-YEAR="${F1_YEAR:-2026}"
+YEAR="${F1_YEAR:-2027}"
 BUCKET="${DATA_BUCKET:-}"
 PREFIX=""
 DRY_RUN="false"
