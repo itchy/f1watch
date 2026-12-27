@@ -11,7 +11,7 @@ FUNCTION_NAME="${SCRAPE_LAMBDA_FUNCTION_NAME:-scrape-f1-data}"
 RULE_NAME="${SCRAPE_RULE_NAME:-${FUNCTION_NAME}-hourly}"
 SCHEDULE_EXPRESSION="${SCRAPE_SCHEDULE_EXPRESSION:-rate(1 hour)}"
 ROLE_ARN="${SCRAPE_LAMBDA_ROLE_ARN:-arn:aws:iam::373892137535:role/service-role/next-f1-session-role-m81fwq00}"
-YEAR="${F1_YEAR:-2027}"
+YEAR="${F1_YEAR:-}"
 BUCKET="${DATA_BUCKET:-f1-data-00000000}"
 RUNTIME="${SCRAPE_LAMBDA_RUNTIME:-python3.13}"
 TIMEOUT="${SCRAPE_LAMBDA_TIMEOUT:-180}"
@@ -29,7 +29,7 @@ Options:
   --rule <name>        EventBridge rule name (default: $RULE_NAME)
   --schedule <expr>    Schedule expression (default: $SCHEDULE_EXPRESSION)
   --role-arn <arn>     Lambda role ARN (default: $ROLE_ARN)
-  --year <year>        F1 year env var (default: $YEAR)
+  --year <year>        Pin one season and disable automatic rollover (default: not pinned)
   --bucket <bucket>    S3 bucket env var (default: $BUCKET)
   --runtime <runtime>  Lambda runtime (default: $RUNTIME)
   --timeout <sec>      Lambda timeout seconds (default: $TIMEOUT)
@@ -119,7 +119,7 @@ if aws lambda get-function --profile "$PROFILE" --region "$REGION" --function-na
     --handler "lambda_scrape_function.lambda_handler" \
     --timeout "$TIMEOUT" \
     --memory-size "$MEMORY_SIZE" \
-    --environment "Variables={DATA_BUCKET=$BUCKET,F1_YEAR=$YEAR}" >/dev/null
+    --environment "Variables={DATA_BUCKET=$BUCKET${YEAR:+,F1_YEAR=$YEAR}}" >/dev/null
 else
   echo "Creating lambda: $FUNCTION_NAME"
   aws lambda create-function \
@@ -131,7 +131,7 @@ else
     --handler "lambda_scrape_function.lambda_handler" \
     --timeout "$TIMEOUT" \
     --memory-size "$MEMORY_SIZE" \
-    --environment "Variables={DATA_BUCKET=$BUCKET,F1_YEAR=$YEAR}" \
+    --environment "Variables={DATA_BUCKET=$BUCKET${YEAR:+,F1_YEAR=$YEAR}}" \
     --zip-file "fileb://$ZIP_PATH" >/dev/null
 fi
 

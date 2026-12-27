@@ -6,7 +6,7 @@ REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 cd "$REPO_ROOT"
 
 PROFILE="${AWS_PROFILE:-f1-sso}"
-YEAR="${F1_YEAR:-2027}"
+YEAR="${F1_YEAR:-$(date -u +%Y)}"
 BUCKET="${DATA_BUCKET:-f1-data-00000000}"
 
 usage() {

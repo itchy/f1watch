@@ -13,6 +13,7 @@ This directory manages the current Lambda + API Gateway stack behind `f1.itchy7.
 - Lambda invoke permission for API Gateway
 - Optional scrape/publish Lambda: `scrape-f1-data`
 - Optional hourly EventBridge rule that invokes `scrape-f1-data`
+- Scraper log group, stale-data alarm and SNS email alerts (`alerts.tf`)
 - Lambda code packaging from:
   - `lambda_function.py`
   - `lambda_scrape_function.py`

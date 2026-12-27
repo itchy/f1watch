@@ -7,6 +7,7 @@ from urllib.parse import urlencode
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import boto3
+from botocore.exceptions import ClientError
 
 EVENT_NAME_MAP = {
     "Pre Season Testing 1": "Sakhir",
@@ -54,25 +55,58 @@ def _load_json_from_local(key: str):
     return payload, modified
 
 
-def _load_inputs(year: str, data_source: str, bucket: str):
-    keys = {
-        "sessions": f"{year}_schedule.json",
-        "teams": f"{year}_teams.json",
-        "drivers": f"{year}_drivers.json",
+def _is_missing(exc: Exception) -> bool:
+    if isinstance(exc, FileNotFoundError):
+        return True
+    return isinstance(exc, ClientError) and exc.response.get("Error", {}).get("Code") in {
+        "NoSuchKey",
+        "404",
     }
 
+
+def _load_season(load, now: datetime):
+    """Return (year, sessions, modified) for the season to show.
+
+    Prefers the first season with a session still to come, so the API moves to next
+    year's calendar once it is published. Otherwise shows the latest season available.
+    """
+    pinned_year = os.environ.get("F1_YEAR")
+    years = [int(pinned_year)] if pinned_year else [now.year, now.year + 1, now.year - 1]
+
+    fallback = None
+    for year in years:
+        try:
+            sessions, modified = load(f"{year}_schedule.json")
+        except Exception as exc:
+            if not _is_missing(exc):
+                raise
+            continue
+        season = (year, sessions, modified)
+        if find_next_session(sessions, now) is not None:
+            return season
+        fallback = fallback or season
+
+    if fallback is None:
+        raise RuntimeError(f"No schedule data found for: {', '.join(map(str, years))}")
+    return fallback
+
+
+def _load_inputs(data_source: str, bucket: str, now: datetime):
     use_s3 = data_source == "s3" or (data_source == "auto" and bucket)
     if use_s3:
         if not bucket:
             raise ValueError("DATA_BUCKET is required when DATA_SOURCE=s3")
         s3_client = boto3.client("s3")
-        sessions, sessions_modified = _load_json_from_s3(s3_client, bucket, keys["sessions"])
-        teams, teams_modified = _load_json_from_s3(s3_client, bucket, keys["teams"])
-        drivers, drivers_modified = _load_json_from_s3(s3_client, bucket, keys["drivers"])
+
+        def load(key):
+            return _load_json_from_s3(s3_client, bucket, key)
+
     else:
-        sessions, sessions_modified = _load_json_from_local(keys["sessions"])
-        teams, teams_modified = _load_json_from_local(keys["teams"])
-        drivers, drivers_modified = _load_json_from_local(keys["drivers"])
+        load = _load_json_from_local
+
+    year, sessions, sessions_modified = _load_season(load, now)
+    teams, teams_modified = load(f"{year}_teams.json")
+    drivers, drivers_modified = load(f"{year}_drivers.json")
 
     data_last_updated = max(sessions_modified, teams_modified, drivers_modified)
     return sessions, teams, drivers, data_last_updated
@@ -98,6 +132,21 @@ def _delta(start: datetime, now: datetime) -> str:
 def _session_live_window(session_name: str) -> timedelta:
     minutes = SESSION_LIVE_MINUTES.get(session_name, 60)
     return timedelta(minutes=minutes)
+
+
+def find_next_session(sessions, now: datetime):
+    """Return (start, session) for the live or next session, or None."""
+    parsed_sessions = []
+    for session in sessions:
+        start = _parse_start(session.get("start"))
+        if start is not None:
+            parsed_sessions.append((start, session))
+
+    parsed_sessions.sort(key=lambda pair: pair[0])
+    for start, session in parsed_sessions:
+        if now <= start + _session_live_window(session.get("session")):
+            return start, session
+    return None
 
 
 def _driver_abbreviation(driver: dict) -> str:
@@ -164,29 +213,13 @@ def _build_next_payload(
 ):
     now = datetime.now(timezone.utc)
 
-    parsed_sessions = []
-    for session in sessions:
-        start = _parse_start(session.get("start"))
-        if start is None:
-            continue
-        parsed_sessions.append((start, session))
-
-    parsed_sessions.sort(key=lambda pair: pair[0])
-
-    chosen = None
-    chosen_start = None
-    for start, session in parsed_sessions:
-        live_window = _session_live_window(session.get("session"))
-        if now <= start + live_window:
-            chosen = dict(session)
-            chosen["event"] = EVENT_NAME_MAP.get(chosen.get("event"), chosen.get("event"))
-            chosen_start = start
-            break
-
-    if chosen and chosen_start:
+    upcoming = find_next_session(sessions, now)
+    if upcoming:
+        chosen_start, chosen = upcoming
+        event_name = chosen.get("event")
         local_start = chosen_start.astimezone(local_tz)
         schedule = {
-            "event": chosen.get("event"),
+            "event": EVENT_NAME_MAP.get(event_name, event_name),
             "session": chosen.get("session"),
             "start": chosen_start.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "dow": local_start.strftime("%a"),
@@ -247,7 +280,6 @@ def _resolve_local_tz(event):
 
 
 def get_next_payload(event=None):
-    year = os.environ.get("F1_YEAR", "2027")
     data_source = os.environ.get("DATA_SOURCE", "auto").lower()
     bucket = os.environ.get("DATA_BUCKET")
     local_tz, tz_label = _resolve_local_tz(event)
@@ -256,7 +288,9 @@ def get_next_payload(event=None):
     team_filter = params.get("team")
     driver_filter = params.get("driver")
 
-    sessions, teams, drivers, data_last_updated = _load_inputs(year, data_source, bucket)
+    sessions, teams, drivers, data_last_updated = _load_inputs(
+        data_source, bucket, datetime.now(timezone.utc)
+    )
     return _build_next_payload(
         sessions,
         teams,

@@ -61,7 +61,7 @@ Automated hourly scrape/publish Lambda setup:
 
 ```bash
 cd /Users/scott/code/f1
-./scripts/deploy_scrape_lambda.sh --profile f1-sso --year 2027 --bucket f1-data-00000000
+./scripts/deploy_scrape_lambda.sh --profile f1-sso --bucket f1-data-00000000
 ```
 
 Example:
@@ -106,16 +106,28 @@ OpenAPI spec:
 
 Environment variables:
 
-- `F1_YEAR` default `2027`
+- `F1_YEAR` optional; pins one season and turns off automatic rollover. Normally unset.
 - `DATA_SOURCE` values: `s3`, `local`, `auto` (default)
 - `DATA_BUCKET` required if `DATA_SOURCE=s3`
 - `LOCAL_TZ` default `America/Denver`
 
-Expected S3 keys:
+Expected S3 keys, per season:
 
-- `<F1_YEAR>_drivers.json`
-- `<F1_YEAR>_teams.json`
-- `<F1_YEAR>_schedule.json`
+- `<year>_drivers.json`
+- `<year>_teams.json`
+- `<year>_schedule.json`
+
+## Season rollover
+
+Automatic. After the last session of the season, the hourly scraper also looks for next
+year's calendar on Formula1.com. Once it is published, the API switches to it. Until then
+the API returns `Off Season` with the final standings.
+
+## Alerts
+
+The `f1watch-data-stale` CloudWatch alarm emails `alert_email` when no scrape has succeeded
+for 3 hours, and again when it recovers. Set `alert_email` in `infra/terraform.tfvars`.
+Scraper logs are in `/aws/lambda/scrape-f1-data`.
 
 ## Tests
 

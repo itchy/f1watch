@@ -121,7 +121,6 @@ variable "scrape_lambda_environment" {
   type        = map(string)
   default = {
     DATA_BUCKET = "f1-data-00000000"
-    F1_YEAR     = "2027"
   }
 }
 
@@ -129,4 +128,10 @@ variable "scrape_schedule_expression" {
   description = "EventBridge schedule expression for scrape/publish Lambda."
   type        = string
   default     = "rate(1 hour)"
+}
+
+variable "alert_email" {
+  description = "Email address for scraper alerts. Set in terraform.tfvars (gitignored). Empty means no email subscription."
+  type        = string
+  default     = ""
 }
