@@ -24,6 +24,11 @@ def _response(html: str) -> Mock:
 
 
 class TestScheduleScraper(unittest.TestCase):
+    def test_event_names_match_formula1_url_slugs(self):
+        self.assertEqual(event_name("Great Britain"), "Silverstone")
+        self.assertEqual(event_name("Austria"), "Spielberg")
+        self.assertEqual(event_name("Belgium"), "Spa")
+
     def test_spanish_races_have_distinct_names(self):
         self.assertEqual(event_name("Spain"), "Madrid")
         self.assertEqual(event_name("Barcelona Catalunya"), "Barcelona Catalunya")
